@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Zeit">
+<meta name="theme-color" content="#0a7cff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Zeiterfassung</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--muted:#6e6e73;--accent:#0a7cff;--danger:#d70015;--ok:#1a8f3c;--border:#d1d1d6;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--muted:#98989d;--border:#3a3a3c;--accent:#0a84ff;--danger:#ff453a;--ok:#30d158}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 90px);max-width:640px;margin:0 auto}
+h1{font-size:30px;margin:8px 0 12px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:22px 0 8px;font-weight:600}
+h3{margin:0 0 12px}
+.muted{color:var(--muted)}.small{font-size:13px}.center{text-align:center}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.chip{flex:1 1 0;min-width:95px;padding:12px 6px;border-radius:12px;border:2px solid var(--border);background:var(--card);color:var(--text);font:600 15px/1.2 inherit;position:relative;overflow-wrap:anywhere;hyphens:auto}
+.chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+.chip.run::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--ok)}
+input,select{width:100%;font:16px inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text)}
+label{display:block;margin-bottom:10px;font-size:14px;color:var(--muted)}
+label input,label select{margin-top:4px;color:var(--text)}
+.clock{font-size:52px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+button{font:inherit;cursor:pointer}
+.big{width:100%;padding:18px;border:0;border-radius:14px;font-size:21px;font-weight:700;color:#fff;background:var(--ok);margin:4px 0 10px}
+.big.stop{background:var(--danger)}.big:disabled{opacity:.4}
+.ghost{width:100%;padding:13px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--accent);font-weight:600;margin-bottom:8px}
+.ghost.small{width:auto;padding:8px 12px;margin:6px 0 0;font-size:14px}
+.primary{padding:12px 18px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-weight:700}
+.danger{padding:12px 14px;border:0;border-radius:12px;background:transparent;color:var(--danger);font-weight:600}
+.btns{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}.btns .danger{margin-right:auto}
+.btns .ghost{width:auto;margin:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid var(--border);background:var(--card);color:var(--text)}
+.list{border-radius:14px;overflow:hidden;margin-bottom:12px}.list .row:last-child{border-bottom:0}
+.dur{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dayhead{display:flex;justify-content:space-between;margin:18px 4px 6px;font-weight:600;color:var(--muted);font-size:14px}
+.line{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.icon{flex:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--danger)}
+.tasks{margin:8px 0 0 12px}
+.banner{background:color-mix(in srgb,orange 18%,var(--card));border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.banner button{border:0;background:none;color:var(--accent);font-weight:700}
+.sumrow{display:flex;justify-content:space-between;padding:4px 0}
+.sumrow.sub{padding-left:14px;color:var(--muted)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{flex:1;border:0;background:none;color:var(--muted);padding:8px 0 6px;font-size:22px;line-height:1}
+.tabbar button span{display:block;font-size:11px;margin-top:3px}
+.tabbar button.on{color:var(--accent)}
+dialog{border:0;border-radius:16px;padding:18px;width:min(92vw,480px);background:var(--card);color:var(--text)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+</style>
+</head>
+<body>
+<main>
+  <!-- ============ TIMER ============ -->
+  <section id="tab-timer" class="tab">
+    <h1>Zeiterfassung</h1>
+    <div id="backupBanner"></div>
+    <h2>Kunde</h2><div id="custChips" class="seg"></div>
+    <h2>Task</h2><div id="taskChips" class="seg"></div>
+    <h2>Notiz</h2><input id="note" type="text" placeholder="optional" autocomplete="off">
+    <div class="card center" style="margin-top:14px">
+      <div id="clock" class="clock">00:00:00</div>
+      <div id="since" class="muted small"></div>
+    </div>
+    <button id="startStop" class="big">Start</button>
+    <button id="manualBtn" class="ghost">+ Eintrag nachtragen</button>
+    <div class="dayhead"><span>Heute</span><span id="todayTotal"></span></div>
+    <div id="todayList" class="list"></div>
+  </section>
+
+  <!-- ============ EINTRÄGE ============ -->
+  <section id="tab-entries" class="tab" hidden>
+    <h1>Einträge</h1>
+    <input type="month" id="entMonth">
+    <div id="entList"></div>
+  </section>
+
+  <!-- ============ AUSWERTUNG ============ -->
+  <section id="tab-report" class="tab" hidden>
+    <h1>Auswertung</h1>
+    <input type="month" id="repMonth">
+    <div id="repOut" style="margin-top:12px"></div>
+    <button id="csvMonth" class="ghost">CSV dieses Monats exportieren</button>
+  </section>
+
+  <!-- ============ EINSTELLUNGEN ============ -->
+  <section id="tab-settings" class="tab" hidden>
+    <h1>Einstellungen</h1>
+    <h2>Kunden &amp; Tasks</h2>
+    <div id="custEdit"></div>
+    <button id="addCust" class="ghost">+ Kunde hinzufügen</button>
+    <h2>Datensicherung &amp; Abgleich</h2>
+    <div class="card">
+      <p id="backupInfo" class="muted small" style="margin-top:0"></p>
+      <button id="exportJson" class="ghost">Backup exportieren (JSON)</button>
+      <button id="importJsonBtn" class="ghost">Backup importieren / zusammenführen</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <button id="csvAll" class="ghost">Alle Einträge als CSV</button>
+    </div>
+    <h2>Info</h2>
+    <div class="card muted small" id="info"></div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button data-tab="timer" class="on">⏱<span>Timer</span></button>
+  <button data-tab="entries">☰<span>Einträge</span></button>
+  <button data-tab="report">Σ<span>Auswertung</span></button>
+  <button data-tab="settings">⚙︎<span>Einstellungen</span></button>
+</nav>
+
+<dialog id="dlg">
+  <form id="dlgForm" method="dialog">
+    <h3 id="dlgTitle">Eintrag</h3>
+    <label>Kunde<select id="fCust"></select></label>
+    <label>Task<select id="fTask"></select></label>
+    <label>Start<input type="datetime-local" id="fStart" required></label>
+    <label>Ende<input type="datetime-local" id="fEnd" required></label>
+    <label>Notiz<input type="text" id="fNote" autocomplete="off"></label>
+    <p id="fDur" class="muted small"></p>
+    <div class="btns">
+      <button type="button" id="fDel" class="danger">Löschen</button>
+      <button type="button" id="fCancel" class="ghost">Abbrechen</button>
+      <button type="submit" class="primary">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+'use strict';
+const APP_VERSION = '1.0.0';
+
+/* ================= Hilfsfunktionen ================= */
+const $ = s => document.querySelector(s);
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const now = () => new Date().toISOString();
+const pad = n => String(n).padStart(2, '0');
+const toLocalInput = iso => { const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const fromLocalInput = v => new Date(v).toISOString();
+const durMs = e => Math.max(0, new Date(e.end) - new Date(e.start));
+const fmtDur = ms => { const m = Math.round(ms / 60000); return `${Math.floor(m/60)}:${pad(m%60)}`; };
+const fmtDec = ms => (ms / 3600000).toFixed(2);
+const fmtClock = ms => { const s = Math.max(0, Math.floor(ms/1000)); return `${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`; };
+const fmtTime = iso => new Date(iso).toLocaleTimeString('de-CH', {hour:'2-digit', minute:'2-digit'});
+const fmtDate = iso => new Date(iso).toLocaleDateString('de-CH', {day:'2-digit', month:'2-digit', year:'numeric'});
+const fmtDay = iso => new Date(iso).toLocaleDateString('de-CH', {weekday:'long', day:'numeric', month:'long'});
+const dayKey = iso => { const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const monthKey = iso => dayKey(iso).slice(0, 7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ================= Speicher-Schicht =================
+   Die App greift NUR über "db" auf Daten zu. db benutzt einen "Store".
+   Option 1: LocalStore (Daten bleiben im Browser des Geräts).
+   Option 2: einen RemoteStore mit denselben Methoden (load/save) schreiben,
+             z.B. für PocketBase – siehe README.md.
+   Jeder Datensatz hat id, updatedAt und deleted (weiches Löschen),
+   damit Geräte später sauber synchronisiert werden können. */
+const KEY = 'zeiterfassung.v1';
+const COLLECTIONS = ['customers', 'tasks', 'entries'];
+
+function defaultData() {
+  const t = '2000-01-01T00:00:00.000Z'; // alt, damit eigene Änderungen beim Import immer gewinnen
+  // Feste IDs: so entstehen beim Abgleich zweier Geräte keine doppelten Kunden.
+  const customers = [1,2,3].map(i => ({id:`k${i}`, name:`Kunde ${'ABC'[i-1]}`, updatedAt:t, deleted:false}));
+  const tasks = customers.flatMap(c => ['Beratung','Umsetzung','Administration']
+    .map((name, j) => ({id:`${c.id}-t${j+1}`, customerId:c.id, name, updatedAt:t, deleted:false})));
+  return {schema:1, customers, tasks, entries:[], running:null, lastBackup:null};
+}
+
+class LocalStore {
+  constructor(key = KEY) { this.key = key; }
+  async load() {
+    try { const raw = localStorage.getItem(this.key); if (raw) return JSON.parse(raw); }
+    catch (e) { console.error('Laden fehlgeschlagen', e); }
+    const d = defaultData(); await this.save(d); return d;
+  }
+  async save(data) { localStorage.setItem(this.key, JSON.stringify(data)); }
+}
+
+const db = {
+  store: new LocalStore(),
+  data: null,
+  async init() { this.data = await this.store.load(); },
+  list(coll) { return this.data[coll].filter(r => !r.deleted); },
+  get(coll, id) { return this.data[coll].find(r => r.id === id); },
+  async put(coll, rec) {
+    rec = {deleted:false, ...rec, id: rec.id || uid(), updatedAt: now()};
+    const i = this.data[coll].findIndex(r => r.id === rec.id);
+    if (i >= 0) this.data[coll][i] = rec; else this.data[coll].push(rec);
+    await this.store.save(this.data);
+    return rec;
+  },
+  async remove(coll, id) {
+    const r = this.get(coll, id);
+    if (r) { r.deleted = true; r.updatedAt = now(); await this.store.save(this.data); }
+  },
+  async setMeta(k, v) { this.data[k] = v; await this.store.save(this.data); },
+  // Import / Sync: pro Datensatz gewinnt die neuere Version (updatedAt)
+  async merge(other) {
+    let n = 0;
+    for (const c of COLLECTIONS) for (const r of (other[c] || [])) {
+      if (!r || !r.id) continue;
+      const i = this.data[c].findIndex(x => x.id === r.id);
+      if (i < 0) { this.data[c].push(r); n++; }
+      else if ((r.updatedAt || '') > (this.data[c][i].updatedAt || '')) { this.data[c][i] = r; n++; }
+    }
+    await this.store.save(this.data);
+    return n;
+  }
+};
+
+/* ================= Abfragen ================= */
+const customers = () => db.list('customers');
+const tasksOf = cid => db.list('tasks').filter(t => t.customerId === cid);
+const custName = id => db.get('customers', id)?.name ?? '–';
+const taskName = id => db.get('tasks', id)?.name ?? '–';
+const entriesSorted = () => db.list('entries').sort((a, b) => b.start.localeCompare(a.start));
+
+/* ================= UI-Zustand ================= */
+const ui = {tab:'timer', custId:null, taskId:null};
+
+function show(tab) {
+  ui.tab = tab;
+  document.querySelectorAll('.tab').forEach(s => s.hidden = s.id !== 'tab-' + tab);
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  renderAll();
+  window.scrollTo(0, 0);
+}
+function renderAll() {
+  ({timer:renderTimer, entries:renderEntries, report:renderReport, settings:renderSettings})[ui.tab]();
+}
+
+/* ================= Timer ================= */
+function renderTimer() {
+  const run = db.data.running;
+  const cs = customers();
+  if (!cs.find(c => c.id === ui.custId)) ui.custId = cs[0]?.id ?? null;
+  const ts = tasksOf(ui.custId);
+  if (!ts.find(t => t.id === ui.taskId)) ui.taskId = ts[0]?.id ?? null;
+
+  $('#custChips').innerHTML = cs.map(c =>
+    `<button class="chip ${c.id===ui.custId?'on':''} ${run&&run.customerId===c.id?'run':''}" data-cust="${c.id}">${esc(c.name)}</button>`
+  ).join('') || '<p class="muted">Lege unter Einstellungen einen Kunden an.</p>';
+  $('#taskChips').innerHTML = ts.map(t =>
+    `<button class="chip ${t.id===ui.taskId?'on':''} ${run&&run.taskId===t.id?'run':''}" data-task="${t.id}">${esc(t.name)}</button>`
+  ).join('') || '<p class="muted">Keine Tasks für diesen Kunden.</p>';
+
+  const btn = $('#startStop');
+  btn.textContent = run ? 'Stopp' : 'Start';
+  btn.classList.toggle('stop', !!run);
+  btn.disabled = !run && !ui.taskId;
+  $('#since').textContent = run
+    ? `läuft seit ${fmtTime(run.start)} · ${custName(run.customerId)} / ${taskName(run.taskId)}`
+    : 'bereit';
+  tick();
+
+  const today = dayKey(now());
+  const es = entriesSorted().filter(e => dayKey(e.start) === today);
+  $('#todayList').innerHTML = rows(es) || '<div class="row muted">Noch keine Einträge</div>';
+  $('#todayTotal').textContent = fmtDur(es.reduce((s, e) => s + durMs(e), 0)) + ' h';
+
+  const lb = db.data.lastBackup;
+  const old = !lb || (Date.now() - new Date(lb)) > 7 * 864e5;
+  $('#backupBanner').innerHTML = (db.list('entries').length && old)
+    ? `<div class="banner"><span>${lb ? 'Letztes Backup: ' + fmtDate(lb) : 'Noch kein Backup gemacht'}</span><button data-go="settings">Sichern</button></div>`
+    : '';
+}
+function tick() {
+  const run = db.data?.running;
+  $('#clock').textContent = run ? fmtClock(Date.now() - new Date(run.start)) : '00:00:00';
+}
+async function startTimer() {
+  await db.setMeta('running', {customerId:ui.custId, taskId:ui.taskId, start:now(), note:$('#note').value.trim()});
+}
+async function stopTimer() {
+  const r = db.data.running; if (!r) return;
+  await db.put('entries', {customerId:r.customerId, taskId:r.taskId, start:r.start, end:now(), note:$('#note').value.trim()});
+  await db.setMeta('running', null);
+  $('#note').value = '';
+}
+
+$('#startStop').addEventListener('click', async () => {
+  if (db.data.running) await stopTimer(); else await startTimer();
+  renderTimer();
+});
+$('#custChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-cust]'); if (!b) return;
+  ui.custId = b.dataset.cust; ui.taskId = null;
+  if (db.data.running?.customerId === ui.custId) ui.taskId = db.data.running.taskId;
+  renderTimer();
+});
+$('#taskChips').addEventListener('click', async e => {
+  const b = e.target.closest('[data-task]'); if (!b) return;
+  const tid = b.dataset.task, run = db.data.running;
+  if (run && run.taskId !== tid) {
+    if (!confirm(`Laufende Zeit stoppen und zu «${custName(ui.custId)} / ${taskName(tid)}» wechseln?`)) return;
+    await stopTimer(); ui.taskId = tid; await startTimer();
+  } else ui.taskId = tid;
+  renderTimer();
+});
+$('#note').addEventListener('change', async () => {
+  if (db.data.running) await db.setMeta('running', {...db.data.running, note:$('#note').value.trim()});
+});
+$('#manualBtn').addEventListener('click', () => openEntry(null));
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) show(g.dataset.go); });
+
+/* ================= Einträge ================= */
+function rows(es) {
+  return es.map(e => `<button class="row" data-entry="${e.id}">
+    <div><b>${fmtTime(e.start)}–${fmtTime(e.end)}</b> ${esc(custName(e.customerId))} · ${esc(taskName(e.taskId))}
+    ${e.note ? `<div class="muted small">${esc(e.note)}</div>` : ''}</div>
+    <div class="dur">${fmtDur(durMs(e))}</div></button>`).join('');
+}
+function renderEntries() {
+  const m = $('#entMonth').value;
+  const es = entriesSorted().filter(e => monthKey(e.start) === m);
+  const days = new Map();
+  for (const e of es) { const k = dayKey(e.start); if (!days.has(k)) days.set(k, []); days.get(k).push(e); }
+  let html = '';
+  for (const [, list] of days) {
+    html += `<div class="dayhead"><span>${fmtDay(list[0].start)}</span><span>${fmtDur(list.reduce((s,e)=>s+durMs(e),0))} h</span></div>
+             <div class="list">${rows(list)}</div>`;
+  }
+  $('#entList').innerHTML = html || '<p class="muted">Keine Einträge in diesem Monat.</p>';
+}
+$('#entMonth').addEventListener('change', renderEntries);
+document.addEventListener('click', e => { const r = e.target.closest('[data-entry]'); if (r) openEntry(r.dataset.entry); });
+
+/* ================= Eintrag-Dialog ================= */
+let editId = null;
+function fillTaskSelect(cid, sel) {
+  $('#fTask').innerHTML = tasksOf(cid).map(t => `<option value="${t.id}" ${t.id===sel?'selected':''}>${esc(t.name)}</option>`).join('');
+}
+function openEntry(id) {
+  editId = id;
+  const e = id ? db.get('entries', id) : null;
+  const end = new Date(); end.setSeconds(0, 0);
+  const start = new Date(end - 3600000);
+  const cid = e?.customerId ?? ui.custId;
+  $('#dlgTitle').textContent = e ? 'Eintrag bearbeiten' : 'Eintrag nachtragen';
+  $('#fCust').innerHTML = customers().map(c => `<option value="${c.id}" ${c.id===cid?'selected':''}>${esc(c.name)}</option>`).join('');
+  fillTaskSelect($('#fCust').value, e?.taskId ?? ui.taskId);
+  $('#fStart').value = toLocalInput(e?.start ?? start.toISOString());
+  $('#fEnd').value = toLocalInput(e?.end ?? end.toISOString());
+  $('#fNote').value = e?.note ?? '';
+  $('#fDel').hidden = !e;
+  updDur();
+  $('#dlg').showModal();
+}
+function updDur() {
+  const s = $('#fStart').value, en = $('#fEnd').value;
+  $('#fDur').textContent = (s && en) ? `Dauer: ${fmtDur(new Date(en) - new Date(s))} h` : '';
+}
+$('#fCust').addEventListener('change', () => fillTaskSelect($('#fCust').value));
+$('#fStart').addEventListener('input', updDur);
+$('#fEnd').addEventListener('input', updDur);
+$('#fCancel').addEventListener('click', () => $('#dlg').close());
+$('#fDel').addEventListener('click', async () => {
+  if (!confirm('Eintrag löschen?')) return;
+  await db.remove('entries', editId); $('#dlg').close(); renderAll();
+});
+$('#dlgForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const start = fromLocalInput($('#fStart').value), end = fromLocalInput($('#fEnd').value);
+  if (new Date(end) <= new Date(start)) return alert('Das Ende muss nach dem Start liegen.');
+  if (!$('#fTask').value) return alert('Bitte einen Task wählen.');
+  const old = editId ? db.get('entries', editId) : {};
+  await db.put('entries', {...old, customerId:$('#fCust').value, taskId:$('#fTask').value, start, end, note:$('#fNote').value.trim()});
+  $('#dlg').close(); renderAll();
+});
+
+/* ================= Auswertung ================= */
+function renderReport() {
+  const m = $('#repMonth').value;
+  const es = db.list('entries').filter(e => monthKey(e.start) === m);
+  const byC = new Map();
+  for (const e of es) {
+    const c = byC.get(e.customerId) || {ms:0, tasks:new Map()};
+    c.ms += durMs(e); c.tasks.set(e.taskId, (c.tasks.get(e.taskId) || 0) + durMs(e));
+    byC.set(e.customerId, c);
+  }
+  const total = es.reduce((s, e) => s + durMs(e), 0);
+  let html = `<div class="card"><div class="sumrow"><b>Total</b><b>${fmtDur(total)} h · ${fmtDec(total)}</b></div></div>`;
+  for (const [cid, c] of byC) {
+    html += `<div class="card"><div class="sumrow"><b>${esc(custName(cid))}</b><b>${fmtDur(c.ms)} h · ${fmtDec(c.ms)}</b></div>`;
+    for (const [tid, ms] of c.tasks) html += `<div class="sumrow sub"><span>${esc(taskName(tid))}</span><span>${fmtDur(ms)} h</span></div>`;
+    html += '</div>';
+  }
+  $('#repOut').innerHTML = es.length ? html : '<p class="muted">Keine Einträge in diesem Monat.</p>';
+}
+$('#repMonth').addEventListener('change', renderReport);
+
+/* ================= Export / Import ================= */
+function toCSV(es) {
+  const q = v => { v = String(v ?? ''); return /[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const out = [['Datum','Start','Ende','Dauer','Stunden','Kunde','Task','Notiz']];
+  for (const e of [...es].sort((a, b) => a.start.localeCompare(b.start)))
+    out.push([fmtDate(e.start), fmtTime(e.start), fmtTime(e.end), fmtDur(durMs(e)), fmtDec(durMs(e)), custName(e.customerId), taskName(e.taskId), e.note]);
+  return '\uFEFF' + out.map(r => r.map(q).join(';')).join('\r\n');
+}
+async function saveFile(name, content, type) {
+  const file = new File([content], name, {type});
+  const touch = matchMedia('(pointer:coarse)').matches;
+  if (touch && navigator.canShare && navigator.canShare({files:[file]})) {
+    try { await navigator.share({files:[file]}); return true; }
+    catch (e) { if (e.name === 'AbortError') return false; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  return true;
+}
+const stamp = () => dayKey(now());
+$('#csvMonth').addEventListener('click', () => {
+  const m = $('#repMonth').value;
+  saveFile(`zeiterfassung-${m}.csv`, toCSV(db.list('entries').filter(e => monthKey(e.start) === m)), 'text/csv');
+});
+$('#csvAll').addEventListener('click', () => saveFile(`zeiterfassung-alle-${stamp()}.csv`, toCSV(db.list('entries')), 'text/csv'));
+$('#exportJson').addEventListener('click', async () => {
+  const {running, ...rest} = db.data;
+  const ok = await saveFile(`zeiterfassung-backup-${stamp()}.json`, JSON.stringify({...rest, exportedAt:now()}, null, 1), 'application/json');
+  if (ok) { await db.setMeta('lastBackup', now()); renderSettings(); }
+});
+$('#importJsonBtn').addEventListener('click', () => $('#importFile').click());
+$('#importFile').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  try {
+    const obj = JSON.parse(await f.text());
+    if (!Array.isArray(obj.entries) || !Array.isArray(obj.customers)) throw new Error('Keine gültige Backup-Datei');
+    const n = await db.merge(obj);
+    alert(`Import fertig: ${n} Datensätze neu oder aktualisiert.`);
+    renderAll();
+  } catch (e) { alert('Import fehlgeschlagen: ' + e.message); }
+});
+
+/* ================= Einstellungen ================= */
+function renderSettings() {
+  $('#custEdit').innerHTML = customers().map(c => `
+    <div class="card">
+      <div class="line"><input class="name" data-coll="customers" data-id="${c.id}" value="${esc(c.name)}" style="font-weight:700">
+        <button class="icon" data-del-cust="${c.id}" aria-label="Kunde löschen">🗑</button></div>
+      <div class="tasks">${tasksOf(c.id).map(t => `
+        <div class="line"><input class="name" data-coll="tasks" data-id="${t.id}" value="${esc(t.name)}">
+          <button class="icon" data-del-task="${t.id}" aria-label="Task löschen">✕</button></div>`).join('')}
+        <button class="ghost small" data-add-task="${c.id}">+ Task</button>
+      </div>
+    </div>`).join('');
+  const lb = db.data.lastBackup;
+  $('#backupInfo').textContent = lb ? `Letztes Backup: ${fmtDate(lb)}, ${fmtTime(lb)}` : 'Noch kein Backup gemacht.';
+  renderInfo();
+}
+async function renderInfo() {
+  let persisted = 'unbekannt';
+  try { if (navigator.storage?.persisted) persisted = (await navigator.storage.persisted()) ? 'ja' : 'nein'; } catch {}
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  $('#info').innerHTML = `Einträge: ${db.list('entries').length}<br>Als App installiert: ${standalone ? 'ja' : 'nein'}<br>
+    Dauerhafter Speicher: ${persisted}<br>Speicherort: ${db.store.constructor.name === 'LocalStore' ? 'nur dieses Gerät' : db.store.constructor.name}<br>Version ${APP_VERSION}`;
+}
+$('#custEdit').addEventListener('change', async e => {
+  const i = e.target.closest('input.name'); if (!i) return;
+  const name = i.value.trim(); if (!name) return renderSettings();
+  await db.put(i.dataset.coll, {...db.get(i.dataset.coll, i.dataset.id), name});
+});
+$('#custEdit').addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.delCust) {
+    if (!confirm(`Kunde «${custName(t.dataset.delCust)}» löschen? Bestehende Einträge bleiben erhalten.`)) return;
+    await db.remove('customers', t.dataset.delCust);
+  } else if (t.dataset.delTask) {
+    if (!confirm(`Task «${taskName(t.dataset.delTask)}» löschen? Bestehende Einträge bleiben erhalten.`)) return;
+    await db.remove('tasks', t.dataset.delTask);
+  } else if (t.dataset.addTask) {
+    const name = prompt('Name des neuen Tasks:')?.trim(); if (!name) return;
+    await db.put('tasks', {customerId:t.dataset.addTask, name});
+  } else return;
+  renderSettings();
+});
+$('#addCust').addEventListener('click', async () => {
+  const name = prompt('Name des neuen Kunden:')?.trim(); if (!name) return;
+  await db.put('customers', {name}); renderSettings();
+});
+
+/* ================= Start ================= */
+document.querySelector('.tabbar').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) show(b.dataset.tab); });
+
+(async () => {
+  await db.init();
+  try { await navigator.storage?.persist?.(); } catch {}
+  const m = monthKey(now());
+  $('#entMonth').value = m; $('#repMonth').value = m;
+  const run = db.data.running;
+  if (run) { ui.custId = run.customerId; ui.taskId = run.taskId; $('#note').value = run.note || ''; }
+  show('timer');
+  setInterval(tick, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) renderAll(); });
+  // Zweiter Tab am PC geändert → neu laden
+  window.addEventListener('storage', async e => { if (e.key === KEY) { db.data = await db.store.load(); renderAll(); } });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
